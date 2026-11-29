@@ -31,6 +31,7 @@ from rest_framework.filters import OrderingFilter, SearchFilter
 
 from apps.payments.services.analytics_service import AnalyticsService
 from apps.payments.services.payment_service import DuplicateIdempotencyKey
+from apps.payments.services.payment_service import IdempotentReplay
 
 
 class PaymentListCreateAPIView(generics.ListCreateAPIView):
@@ -111,6 +112,14 @@ class PaymentListCreateAPIView(generics.ListCreateAPIView):
             payment = PaymentService().create_payment(
                 payment_request,
             )
+        except IdempotentReplay as replay:
+            return Response(
+                {"detail": "Idempotent replay detected.",
+                 "payment": PaymentSerializer(replay.payment).data
+                },
+                status=status.HTTP_200_OK,
+            )
+            
         except DuplicateIdempotencyKey as error:
             return Response(
                 {"detail": str(error),

@@ -30,6 +30,12 @@ class DuplicateIdempotencyKey(Exception):
     def __init__(self, message, payment):
         super().__init__(message)
         self.payment = payment
+        
+class IdempotentReplay(Exception):
+    """Raised when the same key is reused with the same payload."""
+
+    def __init__(self, payment):
+        self.payment = payment        
 
 class PaymentService:
     
@@ -42,7 +48,16 @@ class PaymentService:
         
         with payment_processing_seconds.time():
           existing_payment = self._find_existing_payment(request.idempotency_key)  
+          
           if existing_payment:
+              same_payload = (
+                existing_payment.amount == request.amount and
+                existing_payment.currency == request.currency and
+                existing_payment.customer_email == request.customer_email and
+                existing_payment.description == request.description
+              )
+              if same_payload:
+                  raise IdempotentReplay(existing_payment)
               raise DuplicateIdempotencyKey(
                   "A payment with this idempotency key already exists.",
                   existing_payment,
