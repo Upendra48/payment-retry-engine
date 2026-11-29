@@ -1,8 +1,44 @@
 # Payment Retry Engine
 
-A production-inspired backend system built with Django REST Framework that simulates how modern payment platforms process transactions, prevent duplicate payments, automatically retry failed payments, expose operational metrics, and provide API observability.
+A payment processing and retry system built with Django REST Framework, Celery, and RabbitMQ. It includes a React operations dashboard for payments, retry status, gateway attempts, idempotency testing, and system architecture.
 
-This project demonstrates backend engineering concepts commonly used in fintech systems, including idempotency, asynchronous task processing, retry strategies, monitoring, scheduling, REST API design, and containerized deployment.
+The project demonstrates idempotent API requests, asynchronous task processing, scheduled retries, payment attempt tracking, API documentation, monitoring, and containerized deployment.
+
+## Frontend
+
+The React + TypeScript frontend lives in [`payment-retry-frontend/`](./payment-retry-frontend/) and is built with Vite.
+
+The dashboard includes:
+
+- Payment overview and recent transactions
+- Payment creation with an editable idempotency key
+- Retry queue and gateway attempt history
+- Idempotency testing lab
+- System architecture diagram
+- Backend connection status and frontend API settings
+
+To run it locally:
+
+```bash
+cd payment-retry-frontend
+npm ci
+```
+
+Create `payment-retry-frontend/.env` and set the API URL:
+
+```env
+VITE_API_BASE_URL=https://payment-retry-engine-web.onrender.com/
+```
+
+For a local backend, use `http://localhost:8000/` instead. Then start the frontend:
+
+```bash
+npm run dev
+```
+
+The development server is available at `http://localhost:5173`. Configure the backend to allow this origin in `CORS_ALLOWED_ORIGINS`. Frontend `.env` files are ignored by Git. Do not put secrets in Vite environment variables because they are included in browser code.
+
+Other frontend commands: `npm run build` and `npm run lint`.
 
 ---
 # Production Deployment
@@ -11,11 +47,10 @@ This project is deployed using a distributed cloud architecture, where each infr
 
 | Component | Platform |
 |-----------|----------|
-|  Django REST API | Render |
-|  PostgreSQL Database | Neon |
-|  RabbitMQ Message Broker | CloudAMQP |
-|  Celery Worker | Railway |
-|  Celery Beat Scheduler | Railway |
+| Django REST API | Render |
+| Celery Worker and Beat | Render |
+| PostgreSQL Database | Neon |
+| RabbitMQ Message Broker | CloudAMQP |
 
 ## Live API
 
@@ -32,40 +67,39 @@ https://payment-retry-engine-web.onrender.com/api/schema/swagger/
 ## Production Architecture
 
 ```text
-                    Client
-                       │
-                       ▼
-            Render (Django REST API)
-                       │
-          ┌────────────┴─────────────┐
-          ▼                          ▼
-  Neon PostgreSQL            CloudAMQP RabbitMQ
-          ▲                          ▲
-          │                          │
-          │                   Celery Messages
-          │                          │
-          ▼                          ▼
- Railway Celery Worker      Railway Celery Beat
-          │                          │
-          └────────────┬─────────────┘
-                       ▼
-              Automatic Payment Retry
+Client
+  |
+  v
+Django REST API -> Payment Service -> Payment Gateway
+                         |                  |
+                         +---- PostgreSQL <-+
+                               payments, idempotency keys,
+                               attempts, and retry times
+
+Celery Beat (every minute)
+  | publishes retry_due_payments
+  v
+RabbitMQ -> Celery Worker -> find due RETRYING payments in PostgreSQL
+                   |
+                   +-> publish retry_payment_task(payment_id)
+                            |
+                            v
+                       RabbitMQ -> Celery Worker
+                                      |
+                                      v
+                         PaymentService.retry_payment()
+                                      |
+                         Gateway attempt and database update
 ```
 
 ## Cloud Infrastructure
 
 ### Render
 
-- Hosts the Django REST API
+- Hosts the Django REST API, Celery Worker, and Celery Beat services defined in `render.yaml`
 - Serves the Swagger documentation
 - Automatic deployments from GitHub
-- Production-ready static file serving
-
-### Railway
-
-- Runs the Celery Worker
-- Runs the Celery Beat Scheduler
-- Processes asynchronous payment retries
+- Runs asynchronous and scheduled payment retries
 
 ### Neon
 
@@ -109,7 +143,7 @@ https://payment-retry-engine-web.onrender.com/api/schema/swagger/
 
 Duplicate payment requests are prevented using idempotency keys.
 
-If the same request is submitted multiple times with the same key, the existing payment is returned instead of creating a duplicate transaction.
+Submitting the same request with the same key replays the existing payment. Reusing the key with different payment details returns a conflict instead of creating a second payment.
 
 ---
 
@@ -171,6 +205,7 @@ POST   /api/payments/
 GET    /api/payments/
 GET    /api/payments/{id}/
 GET    /api/payments/{id}/attempts/
+GET    /api/payments/analytics/
 ```
 
 ---
@@ -240,7 +275,7 @@ Metrics endpoint:
 
 ### Grafana Dashboard
 
-Prometheus metrics can be visualized through Grafana.
+Prometheus metrics can be visualized through Grafana when those services are configured. The current Docker Compose setup does not start Prometheus or Grafana.
 
 Typical dashboards include:
 
@@ -268,56 +303,33 @@ Tasks include:
 
 ### Containerized Development
 
-Entire application stack runs inside Docker.
+The current Docker Compose configuration runs the Django API, Celery worker, and Celery Beat.
 
 Services:
 
-* Django
-* PostgreSQL
-* RabbitMQ
-* Celery Worker
-* Celery Beat
-* Prometheus
-* Grafana
+* `web` - Django API
+* `worker` - Celery task worker
+* `beat` - scheduled Celery tasks
+
+The database and RabbitMQ are configured through the root `.env` file and may be managed external services. Prometheus and Grafana are not started by the current `docker-compose.yml`.
 
 ---
 
 ## Architecture
 
 ```
-                Client
-                   │
-                   ▼
-          Django REST Framework
-                   │
-                   ▼
-            Payment Service
-                   │
-      ┌────────────┴────────────┐
-      ▼                         ▼
- PostgreSQL             Mock Gateway
-      │                         │
-      ▼                         ▼
-Payment Records          Gateway Response
-      │
-      ▼
- Retry Policy
-      │
-      ▼
- Celery Queue
-      │
-      ▼
- Celery Worker
-      │
-      ▼
- Scheduled Retry
-      │
-      ▼
- Payment Updated
+Payment request
+  -> Django REST API
+  -> PaymentService checks idempotency and creates payment
+  -> Mock gateway processes the payment
+  -> PostgreSQL stores payment, attempt, and status
 
-Prometheus <──── Metrics ─── Django
-
-Grafana <────── Prometheus
+Celery Beat (every minute)
+  -> RabbitMQ: retry_due_payments
+  -> Worker scans PostgreSQL for due RETRYING payments
+  -> RabbitMQ: retry_payment_task(payment_id), one per payment
+  -> Worker calls PaymentService.retry_payment()
+  -> Gateway is retried and PostgreSQL is updated
 ```
 
 ---
@@ -351,6 +363,15 @@ Grafana <────── Prometheus
 
 * DRF Spectacular
 
+### Frontend
+
+* React
+* TypeScript
+* Vite
+* React Router
+* TanStack Query
+* Tailwind CSS
+
 ### Filtering
 
 * django-filter
@@ -360,29 +381,31 @@ Grafana <────── Prometheus
 * Docker
 * Docker Compose
 * Render
-* Railway
 
 ---
 
 ## Project Structure
 
 ```
-apps/
-│
-├── common/
-├── payments/
-│   ├── models/
-│   ├── serializers/
-│   ├── services/
-│   ├── tasks.py
-│   ├── metrics.py
-│   ├── filters.py
-│   ├── views.py
-│   └── urls.py
-│
-└── users/
-
-config/
+.
+├── payment-retry-frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   └── services/
+│   └── package.json
+├── src/
+│   ├── apps/
+│   │   ├── common/
+│   │   ├── payments/
+│   │   └── users/
+│   ├── config/
+│   └── manage.py
+├── deploy/
+├── docs/
+├── docker-compose.yml
+└── Dockerfile
 ```
 
 ---
@@ -406,42 +429,35 @@ Key components include:
 
 ## Development Setup
 
-Clone the repository.
+### Backend
 
-```
-git clone <repository-url>
-```
+The root `docker-compose.yml` starts the API, worker, and Beat services. Create a root `.env` with the backend settings and connection URLs required by Django, PostgreSQL, and RabbitMQ. Do not commit credentials.
 
-Build the containers.
-
-```
+```bash
+git clone https://github.com/Upendra48/payment-retry-engine.git
+cd payment-retry-engine
 docker compose up --build
 ```
 
-Run database migrations.
+The API is available at `http://localhost:8000`. The web container runs migrations on startup.
+
+Useful backend URLs:
 
 ```
-docker compose exec web python manage.py migrate
+API:     http://localhost:8000/
+Swagger: http://localhost:8000/api/schema/swagger/
 ```
 
-Application URLs:
+### Frontend
 
+In another terminal:
+
+```bash
+cd payment-retry-frontend
+npm ci
 ```
-Application
-http://localhost:8000
 
-Swagger
-http://localhost:8000/api/schema/swagger/
-
-Prometheus
-http://localhost:9090
-
-Grafana
-http://localhost:3000
-
-RabbitMQ Management
-http://localhost:15672
-```
+Set `VITE_API_BASE_URL` in `payment-retry-frontend/.env` as described in the [Frontend](#frontend) section, then run `npm run dev`.
 
 ---
 
@@ -480,7 +496,6 @@ Potential production enhancements include:
 * OpenTelemetry tracing
 * Multi-currency support
 * Role-based access control
-* Payment analytics dashboard
 
 ---
 
