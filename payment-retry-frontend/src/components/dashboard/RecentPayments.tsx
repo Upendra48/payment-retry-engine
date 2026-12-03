@@ -9,29 +9,29 @@ interface RecentPaymentsProps {
 }
 
 const statusStyles: Record<string, string> = {
-  SUCCESS: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  FAILED: "bg-red-500/10 text-red-400 border-red-500/20",
-  RETRYING: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  PENDING: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  PROCESSING: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+  SUCCESS: "bg-emerald-400/10 text-emerald-300 border-emerald-400/25",
+  FAILED: "bg-destructive/10 text-destructive border-destructive/30",
+  RETRYING: "bg-orange-400/10 text-orange-300 border-orange-400/25",
+  PENDING: "bg-primary/10 text-primary border-primary/25",
+  PROCESSING: "bg-sky-300/10 text-sky-200 border-sky-300/25",
 };
 
 function RecentPayments({ payments }: RecentPaymentsProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
-      <div className="flex items-center justify-between border-b border-zinc-800 p-5">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex items-center justify-between border-b border-border p-5">
         <div>
-          <h2 className="text-lg font-semibold text-white">
+          <h2 className="font-heading text-lg font-semibold text-card-foreground">
             Recent Payments
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Latest payment transactions
           </p>
         </div>
 
         <Link
           to="/payments"
-          className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white"
+          className="flex items-center gap-2 font-heading text-sm text-muted-foreground transition-colors hover:text-primary"
         >
           View all
           <ArrowUpRight size={16} />
@@ -40,7 +40,7 @@ function RecentPayments({ payments }: RecentPaymentsProps) {
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-zinc-950/50 text-xs uppercase text-zinc-500">
+          <thead className="bg-background/70 font-heading text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
             <tr>
               <th className="px-5 py-4">Payment ID</th>
               <th className="px-5 py-4">Customer</th>
@@ -51,46 +51,46 @@ function RecentPayments({ payments }: RecentPaymentsProps) {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-zinc-800">
+          <tbody className="divide-y divide-border">
             {payments.map((payment) => (
               <tr
                 key={payment.id}
-                className="transition-colors hover:bg-zinc-800/40"
+                className="transition-colors hover:bg-accent/40"
               >
                 <td className="px-5 py-4 font-mono text-xs">
                   <Link
                     to={`/payments/${payment.id}`}
-                    className="text-blue-400 hover:text-blue-300"
+                    className="text-sky-300 hover:text-sky-200"
                     title="View payment details"
                   >
                     {payment.id.slice(0, 8)}...
                   </Link>
                 </td>
 
-                <td className="px-5 py-4 text-zinc-300">
+                <td className="px-5 py-4 text-foreground">
                   {payment.customer_email}
                 </td>
 
-                <td className="px-5 py-4 font-medium text-white">
+                <td className="px-5 py-4 font-heading font-semibold tabular-nums text-card-foreground">
                   {payment.currency} {payment.amount}
                 </td>
 
                 <td className="px-5 py-4">
                   <span
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
+                    className={`inline-flex rounded-full border px-2.5 py-1 font-heading text-xs font-semibold ${
                       statusStyles[payment.status] ??
-                      "border-zinc-700 text-zinc-400"
+                      "border-border text-muted-foreground"
                     }`}
                   >
                     {payment.status}
                   </span>
                 </td>
 
-                <td className="px-5 py-4 text-zinc-400">
+                <td className="px-5 py-4 tabular-nums text-muted-foreground">
                   {payment.retry_count}/{payment.max_retries}
                 </td>
 
-                <td className="whitespace-nowrap px-5 py-4 text-zinc-400">
+                <td className="whitespace-nowrap px-5 py-4 text-muted-foreground">
                   {new Date(payment.created_at).toLocaleString()}
                 </td>
               </tr>
@@ -100,7 +100,7 @@ function RecentPayments({ payments }: RecentPaymentsProps) {
               <tr>
                 <td
                   colSpan={6}
-                  className="px-5 py-10 text-center text-zinc-500"
+                  className="px-5 py-10 text-center text-muted-foreground"
                 >
                   No payments found.
                 </td>
@@ -109,7 +109,6 @@ function RecentPayments({ payments }: RecentPaymentsProps) {
           </tbody>
         </table>
       </div>
-
     </div>
   );
 }

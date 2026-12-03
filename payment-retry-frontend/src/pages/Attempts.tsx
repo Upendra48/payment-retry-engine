@@ -12,12 +12,12 @@ function Attempts() {
   const attempts = usePaymentAttempts(selectedId);
 
   if (payments.isLoading) {
-    return <p className="text-sm text-zinc-400">Loading payments...</p>;
+    return <p className="text-sm text-muted-foreground">Loading payments...</p>;
   }
 
   if (payments.isError || !payments.data) {
     return (
-      <p role="alert" className="text-sm text-red-400">
+      <p role="alert" className="text-sm text-destructive">
         Failed to load payments
         {payments.error instanceof Error
           ? `: ${payments.error.message}`
@@ -29,19 +29,19 @@ function Attempts() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Gateway Attempts</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <h1 className="text-2xl font-bold text-foreground">Gateway Attempts</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           Select a payment to inspect its gateway attempt history.
         </p>
       </div>
 
-      <div className="max-w-2xl rounded-xl border border-zinc-800 bg-zinc-900 p-5">
-        <p className="mb-3 text-xs text-zinc-500">
+      <div className="max-w-2xl rounded-xl border border-border bg-card p-5">
+        <p className="mb-3 text-xs text-muted-foreground">
           Select from the paginated payment list.
         </p>
         <label
           htmlFor="attempt-payment"
-          className="mb-2 block text-sm text-zinc-300"
+          className="mb-2 block font-heading text-sm font-medium text-card-foreground"
         >
           Payment
         </label>
@@ -49,7 +49,7 @@ function Attempts() {
           id="attempt-payment"
           value={selectedId}
           onChange={(event) => setSelectedId(event.target.value)}
-          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 text-white outline-none focus:border-blue-500"
+          className="w-full rounded-lg border border-input bg-background px-4 py-3 text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
         >
           <option value="">Choose a payment...</option>
           {payments.data.results.map((payment) => (
@@ -68,11 +68,11 @@ function Attempts() {
                 setSelectedId("");
                 setPage((currentPage) => currentPage - 1);
               }}
-              className="rounded-md border border-zinc-700 px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-border px-3 py-2 font-heading text-sm text-secondary-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
             >
               Previous
             </button>
-            <span className="text-xs text-zinc-500">Page {page}</span>
+            <span className="text-xs text-muted-foreground">Page {page}</span>
             <button
               type="button"
               disabled={!payments.data.next}
@@ -80,7 +80,7 @@ function Attempts() {
                 setSelectedId("");
                 setPage((currentPage) => currentPage + 1);
               }}
-              className="rounded-md border border-zinc-700 px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-border px-3 py-2 font-heading text-sm text-secondary-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next
             </button>
@@ -89,29 +89,29 @@ function Attempts() {
       </div>
 
       {!selectedId ? (
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted-foreground">
           Choose a payment to load its attempts.
         </p>
       ) : attempts.isLoading ? (
-        <p className="text-sm text-zinc-400">Loading attempts...</p>
+        <p className="text-sm text-muted-foreground">Loading attempts...</p>
       ) : attempts.isError ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           Failed to load attempts: {attempts.error.message}
         </p>
       ) : !attempts.data ? (
-        <p className="text-sm text-zinc-400">No attempt data is available.</p>
+        <p className="text-sm text-muted-foreground">No attempt data is available.</p>
       ) : (
-        <section className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 p-5">
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
             <div>
-              <h2 className="font-semibold text-white">Attempt history</h2>
-              <p className="mt-1 break-all font-mono text-xs text-zinc-500">
+              <h2 className="font-heading font-semibold text-card-foreground">Attempt history</h2>
+              <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
                 {selectedId}
               </p>
             </div>
             <Link
               to={`/payments/${selectedId}`}
-              className="text-sm text-blue-400 hover:text-blue-300"
+              className="font-heading text-sm text-primary hover:text-primary/80"
             >
               View payment
             </Link>

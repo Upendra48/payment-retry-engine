@@ -18,32 +18,32 @@ function StatsCards({ analytics }: StatsCardsProps) {
       title: "Total Payments",
       value: analytics.total_payments,
       icon: Wallet,
-      color: "text-blue-400",
-      bg: "bg-blue-400/10",
+      color: "text-sky-300",
+      bg: "bg-sky-300/10",
       description: "All recorded payments",
     },
     {
       title: "Successful",
       value: analytics.successful_payments,
       icon: CheckCircle2,
-      color: "text-emerald-400",
-      bg: "bg-emerald-400/10",
+      color: "text-emerald-300",
+      bg: "bg-emerald-300/10",
       description: `${analytics.success_rate}% success rate`,
     },
     {
       title: "Retrying",
       value: analytics.retrying_payments,
       icon: RefreshCw,
-      color: "text-amber-400",
-      bg: "bg-amber-400/10",
+      color: "text-orange-300",
+      bg: "bg-orange-300/10",
       description: "Waiting for another attempt",
     },
     {
       title: "Failed",
       value: analytics.failed_payments,
       icon: XCircle,
-      color: "text-red-400",
-      bg: "bg-red-400/10",
+      color: "text-destructive",
+      bg: "bg-destructive/10",
       description: "Payments that did not complete",
     },
   ];
@@ -56,23 +56,23 @@ function StatsCards({ analytics }: StatsCardsProps) {
         return (
           <div
             key={stat.title}
-            className="rounded-xl border border-zinc-800 bg-zinc-900 p-5"
+            className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/30"
           >
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-zinc-400">
+              <p className="font-heading text-sm font-medium text-muted-foreground">
                 {stat.title}
               </p>
 
-              <div className={`rounded-lg p-2 ${stat.bg}`}>
+              <div className={`rounded-lg p-2.5 ${stat.bg}`}>
                 <Icon className={`h-5 w-5 ${stat.color}`} />
               </div>
             </div>
 
-            <h2 className="mt-4 text-3xl font-bold text-white">
+            <h2 className="mt-4 font-heading text-3xl font-bold tabular-nums text-card-foreground">
               {stat.value}
             </h2>
 
-            <p className="mt-2 text-xs text-zinc-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               {stat.description}
             </p>
           </div>

@@ -46,15 +46,15 @@ function IdempotencyLab() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Idempotency Lab</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <h1 className="text-2xl font-bold text-foreground">Idempotency Lab</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           Test how the API handles repeated payment requests with the same
           idempotency key.
         </p>
       </div>
 
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5">
-        <h2 className="mb-5 text-lg font-semibold text-white">
+      <div className="rounded-xl border border-border bg-card p-5">
+        <h2 className="mb-5 font-heading text-lg font-semibold text-card-foreground">
           Payment Request
         </h2>
         <PaymentRequestForm
@@ -71,21 +71,21 @@ function IdempotencyLab() {
       </div>
 
       {(responseStatus !== null || requestError) && (
-        <div className="rounded-md border border-zinc-700 bg-zinc-950 p-4">
+        <div className="rounded-xl border border-border bg-background p-4">
           {responseStatus !== null && (
-            <p className="mb-2 text-sm font-semibold text-white">
+            <p className="mb-2 font-heading text-sm font-semibold text-foreground">
               HTTP Status: {responseStatus}
             </p>
           )}
 
           {requestError && (
-            <p role="alert" className="mb-2 text-sm text-red-400">
+            <p role="alert" className="mb-2 text-sm text-destructive">
               {requestError}
             </p>
           )}
 
           {responseBody !== null && (
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs text-zinc-300">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground">
               {JSON.stringify(responseBody, null, 2)}
             </pre>
           )}

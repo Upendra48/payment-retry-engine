@@ -43,7 +43,7 @@ function NavigationGroup({
 }) {
   return (
     <div className="shrink-0">
-      <p className="mb-3 hidden px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 md:block">
+      <p className="mb-3 hidden px-3 font-heading text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground md:block">
         {title}
       </p>
       <div className="flex gap-1 md:flex-col">
@@ -53,17 +53,17 @@ function NavigationGroup({
             to={path}
             end={path === "/"}
             className={({ isActive }) =>
-              `flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm transition ${
+              `flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 font-heading text-sm transition-colors ${
                 isActive
-                  ? "bg-blue-600/10 text-blue-400"
-                  : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
+                  ? "bg-sidebar-accent text-primary"
+                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
               }`
             }
           >
             <Icon size={18} />
             <span>{name}</span>
             {name === "Retry Queue" && retryCount !== undefined && (
-              <span className="ml-auto rounded-md bg-zinc-800 px-2 py-0.5 text-xs text-zinc-400">
+              <span className="ml-auto rounded-md bg-background px-2 py-0.5 text-xs text-muted-foreground">
                 {retryCount}
               </span>
             )}
@@ -84,14 +84,16 @@ function AppSidebar() {
       : "Unavailable";
 
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 text-zinc-300 max-md:h-auto max-md:w-full md:w-64">
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-zinc-800 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
+    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground max-md:h-auto max-md:w-full md:w-64">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Wallet size={20} />
         </div>
         <div>
-          <h1 className="text-sm font-semibold text-white">PayFlow Engine</h1>
-          <p className="text-xs text-zinc-500">Payment Infrastructure</p>
+          <h1 className="font-heading text-sm font-bold text-sidebar-foreground">
+            PayFlow Engine
+          </h1>
+          <p className="text-xs text-muted-foreground">Payment Infrastructure</p>
         </div>
       </div>
 
@@ -108,8 +110,8 @@ function AppSidebar() {
         />
       </nav>
 
-      <div className="hidden border-t border-zinc-800 p-4 md:block">
-        <div className="flex items-center gap-2 rounded-lg bg-zinc-900 p-3">
+      <div className="hidden border-t border-sidebar-border p-4 md:block">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-3">
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${
               analytics.isPending
@@ -120,11 +122,13 @@ function AppSidebar() {
             }`}
           />
           <div>
-            <p className="text-xs font-medium text-zinc-200">Backend Status</p>
-            <p className="text-[11px] text-zinc-500">{statusText}</p>
+            <p className="font-heading text-xs font-semibold text-foreground">
+              Backend Status
+            </p>
+            <p className="text-[11px] text-muted-foreground">{statusText}</p>
           </div>
         </div>
-        <p className="mt-3 text-center text-[10px] text-zinc-600">
+        <p className="mt-3 text-center text-[10px] text-muted-foreground">
           Payment Retry Engine
         </p>
       </div>

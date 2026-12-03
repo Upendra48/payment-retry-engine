@@ -10,16 +10,16 @@ function Dashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Payment Overview</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <h1 className="text-2xl font-bold text-foreground">Payment Overview</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           Monitor payment processing and recent transaction activity.
         </p>
       </div>
 
       {analytics.isLoading ? (
-        <p className="text-sm text-zinc-400">Loading payment statistics...</p>
+        <p className="text-sm text-muted-foreground">Loading payment statistics...</p>
       ) : analytics.isError || !analytics.data ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           Failed to load payment statistics
           {analytics.error instanceof Error
             ? `: ${analytics.error.message}`
@@ -30,9 +30,9 @@ function Dashboard() {
       )}
 
       {payments.isLoading ? (
-        <p className="text-sm text-zinc-400">Loading recent payments...</p>
+        <p className="text-sm text-muted-foreground">Loading recent payments...</p>
       ) : payments.isError || !payments.data ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           Failed to load recent payments
           {payments.error instanceof Error
             ? `: ${payments.error.message}`

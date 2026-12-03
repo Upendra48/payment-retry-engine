@@ -22,17 +22,17 @@ function Payments() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Payments</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <h1 className="text-2xl font-bold text-foreground">Payments</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           View, create, and monitor payment transactions.
         </p>
       </div>
 
       {/* Create Payment Form */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="mb-5 flex items-center gap-2">
-          <Plus size={20} className="text-blue-400" />
-          <h2 className="text-lg font-semibold text-white">
+          <Plus size={20} className="text-primary" />
+          <h2 className="font-heading text-lg font-semibold text-card-foreground">
             Create Payment
           </h2>
         </div>
@@ -44,32 +44,31 @@ function Payments() {
         />
 
         {createPayment.isError && (
-          <p role="alert" className="mt-4 text-sm text-red-400">
+          <p role="alert" className="mt-4 text-sm text-destructive">
             Payment creation failed: {createPayment.error.message}
           </p>
         )}
 
         {createPayment.isSuccess && (
-          <p className="mt-4 text-sm text-emerald-400">
+          <p className="mt-4 text-sm text-emerald-300">
             Payment created successfully. ID: {createPayment.data.id}
           </p>
         )}
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-zinc-400">Loading payments...</p>
+        <p className="text-sm text-muted-foreground">Loading payments...</p>
       ) : isError ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           Failed to load payments: {error.message}
         </p>
       ) : !data ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           Payment list is unavailable.
         </p>
       ) : (
         <RecentPayments payments={data.results} />
       )}
-
     </div>
   );
 }

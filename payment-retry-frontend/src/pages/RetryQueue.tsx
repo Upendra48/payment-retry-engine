@@ -7,12 +7,12 @@ function RetryQueue() {
   });
 
   if (isLoading) {
-    return <p>Loading retry queue...</p>;
+    return <p className="text-sm text-muted-foreground">Loading retry queue...</p>;
   }
 
   if (isError) {
     return (
-      <p>
+      <p role="alert" className="text-sm text-destructive">
         Failed to load retry queue:{" "}
         {error instanceof Error ? error.message : "Unknown error"}
       </p>
@@ -25,13 +25,13 @@ function RetryQueue() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Retry Queue</h1>
-        <p className="text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {data?.count ?? 0} payments waiting for another processing attempt.
         </p>
       </div>
 
       {payments.length === 0 ? (
-        <p className="text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-border bg-card px-5 py-8 text-center text-sm text-muted-foreground">
           No payments are currently waiting for retry.
         </p>
       ) : (
