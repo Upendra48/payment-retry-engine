@@ -1,8 +1,10 @@
 # Payment Retry Engine
 
-A payment processing and retry system built with Django REST Framework, Celery, and RabbitMQ. It includes a React operations dashboard for payments, retry status, gateway attempts, idempotency testing, and system architecture.
+A portfolio project demonstrating payment orchestration and automatic retries with Django REST Framework, Celery, RabbitMQ, and PostgreSQL. It includes a React + TypeScript dashboard for creating and inspecting payments, retry status, gateway attempts, and idempotency behavior.
 
-The project demonstrates idempotent API requests, asynchronous task processing, scheduled retries, payment attempt tracking, API documentation, monitoring, and containerized deployment.
+The gateway is simulated: requests do not charge a real payment method.
+
+> **Demo and security note:** The payment API currently allows unauthenticated access to payment endpoints. Use synthetic data only; this deployment is for demonstration, not production payment processing.
 
 ## Frontend
 
@@ -41,16 +43,15 @@ The development server is available at `http://localhost:5173`. Configure the ba
 Other frontend commands: `npm run build` and `npm run lint`.
 
 ---
-# Production Deployment
-
-This project is deployed using a distributed cloud architecture, where each infrastructure component is hosted on a managed platform similar to a real-world production environment.
+## Current Deployment
 
 | Component | Platform |
 |-----------|----------|
 | Django REST API | Render |
-| Celery Worker and Beat | Render |
-| PostgreSQL Database | Neon |
-| RabbitMQ Message Broker | CloudAMQP |
+| Celery Worker | Railway |
+| Celery Beat scheduler | Railway |
+| PostgreSQL database | Neon |
+| RabbitMQ broker | CloudAMQP |
 
 ## Live API
 
@@ -64,66 +65,33 @@ https://payment-retry-engine-web.onrender.com/
 https://payment-retry-engine-web.onrender.com/api/schema/swagger/
 ```
 
-## Production Architecture
-
-```text
-Client
-  |
-  v
-Django REST API -> Payment Service -> Payment Gateway
-                         |                  |
-                         +---- PostgreSQL <-+
-                               payments, idempotency keys,
-                               attempts, and retry times
-
-Celery Beat (every minute)
-  | publishes retry_due_payments
-  v
-RabbitMQ -> Celery Worker -> find due RETRYING payments in PostgreSQL
-                   |
-                   +-> publish retry_payment_task(payment_id)
-                            |
-                            v
-                       RabbitMQ -> Celery Worker
-                                      |
-                                      v
-                         PaymentService.retry_payment()
-                                      |
-                         Gateway attempt and database update
-```
-
 ## Cloud Infrastructure
 
 ### Render
 
-- Hosts the Django REST API, Celery Worker, and Celery Beat services defined in `render.yaml`
-- Serves the Swagger documentation
-- Automatic deployments from GitHub
-- Runs asynchronous and scheduled payment retries
+- Hosts the Django REST API and Swagger documentation.
+- Deploys the API from the GitHub repository.
 
-### Neon
+### Railway
 
-- Managed PostgreSQL database
-- SSL-enabled database connections
-- Production-grade cloud database
+- Runs the Celery Worker and the single Celery Beat scheduler as separate services.
+- Both services use the same application code, Neon database, and CloudAMQP broker as the API.
+
+### Neon PostgreSQL
+
+- Stores payment records, idempotency keys, gateway attempts, and retry schedules.
+- The database is the source of truth for payment state.
 
 ### CloudAMQP
 
-- Managed RabbitMQ broker
-- Secure AMQPS connection
-- Reliable asynchronous message delivery
+- Hosts the managed RabbitMQ broker.
+- Celery connects over AMQPS; the broker transports task messages between Beat and workers.
 
-## Deployment Highlights
+### Deployment notes
 
-- Dockerized application
-- Multi-service cloud deployment
-- Managed PostgreSQL with Neon
-- Managed RabbitMQ using CloudAMQP
-- Distributed background task processing
-- Automatic scheduled payment retries
-- Environment-based configuration
-- Secure SSL database and broker connections
-- Production-ready deployment using GitHub integration
+- The API, Worker, and Beat require consistent production environment variables.
+- Database and broker credentials are configured as platform secrets, not committed to this repository.
+- This is a portfolio/demo deployment; it is not hardened for real payment data.
 
 ---
 
@@ -251,41 +219,15 @@ Available through:
 
 ---
 
-### Monitoring
+### Metrics
 
-Application metrics are exposed using Prometheus.
+The Django API exposes Prometheus-format metrics at:
 
-Custom metrics include:
-
-* Total payments created
-* Successful payments
-* Failed payments
-* Retry count
-* Payments waiting for retry
-* Gateway latency
-* Payment processing duration
-
-Metrics endpoint:
-
-```
+```text
 /metrics
 ```
 
----
-
-### Grafana Dashboard
-
-Prometheus metrics can be visualized through Grafana when those services are configured. The current Docker Compose setup does not start Prometheus or Grafana.
-
-Typical dashboards include:
-
-* Total payments
-* Successful payments
-* Failed payments
-* Retry statistics
-* Gateway latency
-* Payment processing duration
-* Requests per second
+Custom metrics cover payment outcomes, retries, gateway latency, and processing duration. Prometheus and Grafana are not started by the current Docker Compose configuration and are not part of the deployed services; connect an external Prometheus instance to scrape `/metrics` if you want dashboards.
 
 ---
 
@@ -311,26 +253,58 @@ Services:
 * `worker` - Celery task worker
 * `beat` - scheduled Celery tasks
 
-The database and RabbitMQ are configured through the root `.env` file and may be managed external services. Prometheus and Grafana are not started by the current `docker-compose.yml`.
+The database and RabbitMQ are not provisioned by this Compose file. Configure their connection URLs in the root `.env` and make sure those services are reachable from the containers.
 
 ---
 
 ## Architecture
 
-```
-Payment request
-  -> Django REST API
-  -> PaymentService checks idempotency and creates payment
-  -> Mock gateway processes the payment
-  -> PostgreSQL stores payment, attempt, and status
+The architecture has three flows: processing the initial request, discovering payments due for retry, and executing each retry.
 
-Celery Beat (every minute)
-  -> RabbitMQ: retry_due_payments
-  -> Worker scans PostgreSQL for due RETRYING payments
-  -> RabbitMQ: retry_payment_task(payment_id), one per payment
-  -> Worker calls PaymentService.retry_payment()
-  -> Gateway is retried and PostgreSQL is updated
+### 1. Request lifecycle
+
+```text
+Client -> Django REST API -> Payment Service -> Mock Payment Gateway
+                                  |
+                                  +-> PostgreSQL
+                                      payment, idempotency key,
+                                      attempt, and status
 ```
+
+The client submits the amount, customer details, and an idempotency key. The API validates the request and applies the idempotency rules: reusing a key with the same request returns the original payment, while using it with different payment details returns a conflict. The Payment Service creates the payment and idempotency record, calls the mock gateway, and stores the gateway response as an attempt.
+
+The payment status reflects the result:
+
+* `SUCCESS` - the payment completed.
+* `RETRYING` - the failure can be retried; the next retry time is stored.
+* `FAILED` - the failure is permanent or the retry limit has been reached.
+
+### 2. Scheduled retry discovery
+
+```text
+Celery Beat -- every minute --> RabbitMQ --> Celery Worker --> PostgreSQL
+                                                    |
+                                                    +-- retry_payment_task(payment_id)
+                                                        for each due payment --> RabbitMQ
+```
+
+Celery Beat publishes `retry_due_payments` every minute. RabbitMQ queues the scheduled task for a Celery Worker. The worker finds `RETRYING` payments whose `next_retry_at` is due. For each one, it queues a `retry_payment_task(payment_id)` message back to RabbitMQ.
+
+### 3. Retry execution
+
+```text
+RabbitMQ -> Celery Worker -> Retry Service -> Mock Payment Gateway
+                                  |
+                                  +-> PostgreSQL
+                                      new attempt, status,
+                                      and next retry time
+```
+
+The worker consumes each retry message and loads the payment by ID. The retry logic calls the mock gateway again and records a new attempt in PostgreSQL. If another retry is appropriate, the payment stays in `RETRYING` with an updated `next_retry_at`; Celery Beat can discover it in a later run. A successful attempt sets the status to `SUCCESS`, while a permanent failure or exhausted retry limit sets it to `FAILED`.
+
+### Deployed retry smoke test
+
+The deployed flow was verified with the mock gateway: a test payment received two simulated `503` responses, then a `200` response on its third attempt. The payment record ended in `SUCCESS`. Gateway outcomes are random, so a new test payment may have a different sequence.
 
 ---
 
@@ -354,10 +328,10 @@ Celery Beat (every minute)
 * CloudAMQP
 * Celery Beat
 
-### Monitoring
+### Metrics and dashboards
 
-* Prometheus
-* Grafana
+* Django Prometheus integration exposes `/metrics`.
+* Prometheus scraping and Grafana dashboards are optional and are not deployed by this repository.
 
 ### API Documentation
 
@@ -381,6 +355,7 @@ Celery Beat (every minute)
 * Docker
 * Docker Compose
 * Render
+* Railway
 
 ---
 
@@ -433,6 +408,19 @@ Key components include:
 
 The root `docker-compose.yml` starts the API, worker, and Beat services. Create a root `.env` with the backend settings and connection URLs required by Django, PostgreSQL, and RabbitMQ. Do not commit credentials.
 
+At minimum, configure these variables with your own local secret and reachable service URLs:
+
+```env
+SECRET_KEY=<local-only Django secret>
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1,web
+DATABASE_URL=<PostgreSQL connection URL>
+CELERY_BROKER_URL=<AMQP connection URL>
+CELERY_RESULT_BACKEND=rpc://
+```
+
+`docker-compose.yml` does not start PostgreSQL or RabbitMQ; start them separately or use reachable managed services. Never use real payment or customer data with this demo.
+
 ```bash
 git clone https://github.com/Upendra48/payment-retry-engine.git
 cd payment-retry-engine
@@ -458,23 +446,6 @@ npm ci
 ```
 
 Set `VITE_API_BASE_URL` in `payment-retry-frontend/.env` as described in the [Frontend](#frontend) section, then run `npm run dev`.
-
----
-
-## Observability
-
-The project includes production-inspired observability.
-
-Metrics collected include:
-
-* Payment creation count
-* Successful transactions
-* Failed transactions
-* Retry count
-* Processing duration
-* Gateway latency
-
-These metrics are scraped by Prometheus and visualized using Grafana dashboards.
 
 ---
 
@@ -513,4 +484,4 @@ This project demonstrates practical backend engineering concepts including:
 * API documentation
 * Monitoring and observability
 * Containerized development
-* Production-style backend design
+* Production-inspired backend design
