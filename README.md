@@ -162,6 +162,29 @@ Each attempt records:
 
 This provides complete payment auditability.
 
+### Payment and Gateway Statuses
+
+The mock gateway returns one of these outcomes:
+
+| `GatewayOutcome` | Meaning |
+|------------------|---------|
+| `SUCCESS` | The gateway approved the payment. |
+| `TIMEOUT` | The gateway did not respond in time. |
+| `SERVER_ERROR` | The gateway encountered a server-side error. |
+| `CARD_DECLINED` | The payment was declined by the card issuer. |
+
+Payment records use these statuses:
+
+| `PaymentStatus` | Meaning |
+|-----------------|---------|
+| `PENDING` | The payment has been created but not processed. |
+| `PROCESSING` | The payment is currently being processed. |
+| `RETRYING` | A retry is scheduled after a retryable failure. |
+| `SUCCESS` | The payment completed successfully. |
+| `FAILED` | The payment failed permanently or exhausted its retries. |
+
+Each gateway attempt is recorded with an `AttemptStatus` of `SUCCESS` or `FAILED`.
+
 ---
 
 ### REST API
